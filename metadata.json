@@ -1,0 +1,6 @@
+{
+  "name": "British Hi-Fi Vault",
+  "description": "Curated marketplace and market analytics dashboard tracking pre-owned, vintage, and refurbished British audio equipment.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
