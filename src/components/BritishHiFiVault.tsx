@@ -39,7 +39,6 @@ export default function BritishHiFiVault() {
       </header>
 
       <main className="max-w-7xl mx-auto">
-        {/* Brand Filter Chips */}
         <div className="flex flex-wrap gap-2 mb-8">
           <button
             onClick={() => setSelectedBrand('All')}
@@ -62,7 +61,6 @@ export default function BritishHiFiVault() {
           ))}
         </div>
 
-        {/* Listings Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {filteredListings.map((item) => {
             const displayImg = item.images && item.images.length > 0 && item.images[0] !== '' 
