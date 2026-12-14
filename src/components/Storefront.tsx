@@ -56,7 +56,7 @@ export default function Storefront() {
   const displayListings: DisplayListing[] = useMemo(() => {
     const raw = listingsRaw as Listing[];
     return raw
-      .filter((l) => l.status === "active" && parsePrice(l.price) > 0 && parsePrice(l.price) <= MAX_PRICE)
+      .filter((l) => l.status === "active" && parsePrice(l.price) <= MAX_PRICE)
       .map((l) => {
         const nzd = parsePrice(l.price);
         return { ...l, price_nzd: nzd, markup_price: Math.round(nzd * MARKUP * 100) / 100 };
@@ -70,6 +70,10 @@ export default function Storefront() {
         return true;
       })
       .sort((a, b) => {
+        // ponytail: zero-price items always sort last
+        if (a.markup_price === 0 && b.markup_price === 0) return 0;
+        if (a.markup_price === 0) return 1;
+        if (b.markup_price === 0) return -1;
         switch (sortBy) {
           case "price_asc": return a.markup_price - b.markup_price;
           case "price_desc": return b.markup_price - a.markup_price;
@@ -184,15 +188,28 @@ export default function Storefront() {
                     <h3 className="text-sm font-medium text-zinc-200 leading-snug line-clamp-2 mb-3 min-h-[2.5rem] hover:text-white transition-colors">{title || `${item.brand} ${item.category}`}</h3>
                   </button>
                   <div className="mt-auto">
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-xs text-zinc-500 line-through">${item.price_nzd.toLocaleString()}</span>
-                      <span className="text-lg font-bold text-white">${item.markup_price.toLocaleString()}</span>
-                      <span className="text-[10px] text-zinc-500">NZD</span>
-                    </div>
-                    <p className="text-[10px] text-zinc-600 mt-0.5">incl. 15% service fee</p>
-                    <button onClick={(e) => { e.stopPropagation(); addToCart(item); }} className="mt-3 w-full py-2 text-sm rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 hover:bg-amber-500/20 hover:border-amber-500/50 transition-colors font-medium">
-                      Add to Cart
-                    </button>
+                    {item.price_nzd > 0 ? (
+                      <>
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-xs text-zinc-500 line-through">${item.price_nzd.toLocaleString()}</span>
+                          <span className="text-lg font-bold text-white">${item.markup_price.toLocaleString()}</span>
+                          <span className="text-[10px] text-zinc-500">NZD</span>
+                        </div>
+                        <p className="text-[10px] text-zinc-600 mt-0.5">incl. 15% service fee</p>
+                        <button onClick={(e) => { e.stopPropagation(); addToCart(item); }} className="mt-3 w-full py-2 text-sm rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 hover:bg-amber-500/20 hover:border-amber-500/50 transition-colors font-medium">
+                          Add to Cart
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-base font-medium text-zinc-400 italic">Price on request</span>
+                        </div>
+                        <button onClick={(e) => { e.stopPropagation(); setSelected(item); }} className="mt-3 w-full py-2 text-sm rounded-lg border border-zinc-600 text-zinc-400 hover:border-zinc-400 hover:text-zinc-200 transition-colors">
+                          Enquire
+                        </button>
+                      </>
+                    )}
                   </div>
                   {desc && desc !== title && <p className="text-[11px] text-zinc-600 leading-relaxed mt-3 line-clamp-2">{desc}</p>}
                 </div>
@@ -223,11 +240,18 @@ export default function Storefront() {
               <h2 className="text-xl font-bold text-white mb-1">{cleanTitle(selected.title) || `${selected.brand} ${selected.category}`}</h2>
               <p className="text-sm text-zinc-500 mb-4">{selected.category} {selected.condition_flags?.length ? `· ${selected.condition_flags.join(", ")}` : ""}</p>
               {/* Price breakdown */}
-              <div className="bg-zinc-800/50 rounded-xl p-4 mb-4">
-                <div className="flex justify-between text-sm mb-1"><span className="text-zinc-400">Market price</span><span className="text-zinc-300">${selected.price_nzd.toLocaleString()}</span></div>
-                <div className="flex justify-between text-sm mb-1"><span className="text-zinc-400">Service fee (15%)</span><span className="text-zinc-300">${(selected.markup_price - selected.price_nzd).toLocaleString()}</span></div>
-                <div className="border-t border-zinc-700 mt-2 pt-2 flex justify-between"><span className="text-sm font-medium text-white">Total</span><span className="text-lg font-bold text-white">${selected.markup_price.toLocaleString()} <span className="text-xs font-normal text-zinc-500">NZD</span></span></div>
-              </div>
+              {selected.price_nzd > 0 ? (
+                <div className="bg-zinc-800/50 rounded-xl p-4 mb-4">
+                  <div className="flex justify-between text-sm mb-1"><span className="text-zinc-400">Market price</span><span className="text-zinc-300">${selected.price_nzd.toLocaleString()}</span></div>
+                  <div className="flex justify-between text-sm mb-1"><span className="text-zinc-400">Service fee (15%)</span><span className="text-zinc-300">${(selected.markup_price - selected.price_nzd).toLocaleString()}</span></div>
+                  <div className="border-t border-zinc-700 mt-2 pt-2 flex justify-between"><span className="text-sm font-medium text-white">Total</span><span className="text-lg font-bold text-white">${selected.markup_price.toLocaleString()} <span className="text-xs font-normal text-zinc-500">NZD</span></span></div>
+                </div>
+              ) : (
+                <div className="bg-zinc-800/50 rounded-xl p-4 mb-4 text-center">
+                  <p className="text-base font-medium text-zinc-400 italic">Price on request</p>
+                  <p className="text-xs text-zinc-600 mt-1">Contact us for pricing and availability</p>
+                </div>
+              )}
               {/* Description */}
               <div className="mb-6">
                 <h3 className="text-xs uppercase tracking-wider text-zinc-500 mb-2">Description</h3>
@@ -235,9 +259,13 @@ export default function Storefront() {
               </div>
               {/* Actions */}
               <div className="flex gap-3">
-                <button onClick={() => { addToCart(selected); setSelected(null); }} className={`${btnPrimary} flex-1`}>Add to Cart — ${selected.markup_price.toLocaleString()}</button>
+                {selected.price_nzd > 0 ? (
+                  <button onClick={() => { addToCart(selected); setSelected(null); }} className={`${btnPrimary} flex-1`}>Add to Cart — ${selected.markup_price.toLocaleString()}</button>
+                ) : (
+                  <button onClick={() => setSelected(null)} className={`${btnOutline} flex-1`}>Close — Enquire via Contact</button>
+                )}
               </div>
-              <p className="text-[10px] text-zinc-600 mt-3 text-center">Stripe & Afterpay available at checkout</p>
+              {selected.price_nzd > 0 && <p className="text-[10px] text-zinc-600 mt-3 text-center">Stripe & Afterpay available at checkout</p>}
             </div>
           </div>
         </div>
