@@ -1,60 +1,21 @@
-export type Category =
-  | 'Turntable'
-  | 'Integrated Amplifier'
-  | 'Pre-Amplifier'
-  | 'Power Amplifier'
-  | 'Bookshelf Speakers'
-  | 'Floorstanding Speakers'
-  | 'Digital / Source'
-  | 'Component';
-
-export type ConditionFlag =
-  | 'Serviced'
-  | 'Recapped'
-  | 'Mint'
-  | 'Original Box'
-  | 'Needs Repair/Parts';
-
-export type ListingType = 'Buy Now' | 'Reserve Met' | 'No Reserve' | 'Classified';
-
-export type ListingStatus = 'Active' | 'Sold' | 'Closes Soon';
-
 export interface Listing {
-  source_id: string;
-  status: ListingStatus | string;
+  id: string;
+  title: string;
   brand: string;
-  model: string;
-  category: Category;
-  listing_type: ListingType | string;
-  price_nzd: number;
-  condition_flags: ConditionFlag[];
-  seller: string;
-  closes: string;
-  cover_image: string;
-  url: string;
-  date_scraped: string;
-  specs?: Record<string, string>;
-  description?: string;
-  benchmark_price_nzd?: number;
-}
-
-export interface FilterState {
-  search: string;
+  price: string;          // e.g. "$450.00"
   category: string;
-  brand: string;
-  conditionFlags: ConditionFlag[];
-  listingType: string;
-  minPrice: number;
-  maxPrice: number;
+  condition_flags: string[];
+  url: string;
+  images: string[];
+  first_seen?: string;
+  last_seen?: string;
+  price_history?: { date: string; price: string }[];
+  sold_at?: string;
   status: string;
-  dealOnly: boolean;
+  updated_at?: string;
 }
 
-export type SortOption =
-  | 'deal_score'
-  | 'price_asc'
-  | 'price_desc'
-  | 'closes_soon'
-  | 'brand_asc';
-
-export type Currency = 'NZD' | 'GBP' | 'AUD';
+export interface DisplayListing extends Listing {
+  price_nzd: number;       // parsed numeric price
+  markup_price: number;    // price + 15%
+}
