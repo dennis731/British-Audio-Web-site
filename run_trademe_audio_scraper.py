@@ -228,8 +228,23 @@ def run_playwright_scraper():
                         "price_display": price_display,
                         "price_nzd": price_val,
                         "description": description or f"Trade Me listing for {brand} (ID: {lid})",
-                        "listing_url": listing_url
+                        "listing_url": listing_url,
+                        "images": []
                     }
+
+                    # ponytail: scrape image URLs
+                    try:
+                        # from NEXT_DATA JSON
+                        photos = item.get("photos") or item.get("Photos") or item.get("photoUrls") or []
+                        if isinstance(photos, list) and photos:
+                            listing_data["images"] = [p if isinstance(p, str) else p.get("url") or p.get("src") or p.get("large") or p.get("fullSize") or "" for p in photos[:3]]
+                            listing_data["images"] = [u for u in listing_data["images"] if u and "tmcdn" in u]
+                        # fallback: DOM images
+                        if not listing_data["images"]:
+                            imgs = page.query_selector_all('img[src*="tmcdn"]')
+                            listing_data["images"] = list(dict.fromkeys([img.get_attribute("src") for img in imgs[:3] if img.get_attribute("src")]))
+                    except Exception:
+                        pass
 
                     seen_ids.add(lid)
                     all_listings.append(listing_data)

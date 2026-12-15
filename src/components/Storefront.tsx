@@ -93,6 +93,20 @@ export default function Storefront() {
   const cartTotal = cart.reduce((sum, ci) => sum + ci.listing.markup_price * ci.qty, 0);
   const cartCount = cart.reduce((sum, ci) => sum + ci.qty, 0);
 
+  /* ---- recently sold (last 7 days, max 20) ---- */
+  const recentSold = useMemo(() => {
+    const raw = listingsRaw as Listing[];
+    const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    return raw
+      .filter((l) => l.status === "sold_or_removed" && l.sold_at && l.sold_at >= weekAgo)
+      .map((l) => {
+        const nzd = parsePrice(l.price);
+        return { ...l, price_nzd: nzd, markup_price: Math.round(nzd * MARKUP * 100) / 100 };
+      })
+      .sort((a, b) => (b.sold_at || "").localeCompare(a.sold_at || ""))
+      .slice(0, 20);
+  }, []);
+
   /* ---- actions ---- */
 
   const addToCart = useCallback((item: DisplayListing) => {
@@ -177,9 +191,13 @@ export default function Storefront() {
             const desc = cleanDescription((item as any).description || title);
             return (
               <div key={item.id} className="group bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden hover:border-zinc-700 transition-all duration-200 flex flex-col">
-                {/* Image placeholder — click for detail */}
+                {/* Image — real photo or brand placeholder */}
                 <button onClick={() => setSelected(item)} className="aspect-[4/3] bg-zinc-800 flex items-center justify-center relative overflow-hidden w-full cursor-pointer">
-                  <div className="text-zinc-600 text-4xl font-light select-none group-hover:scale-110 transition-transform">{item.brand.slice(0, 2).toUpperCase()}</div>
+                  {item.images?.length ? (
+                    <img src={item.images[0]} alt={title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
+                  ) : (
+                    <div className="text-zinc-600 text-4xl font-light select-none group-hover:scale-110 transition-transform">{item.brand.slice(0, 2).toUpperCase()}</div>
+                  )}
                   {item.category && <span className="absolute top-2 left-2 px-2 py-0.5 text-[10px] uppercase tracking-wider bg-zinc-950/70 text-zinc-400 rounded">{item.category}</span>}
                 </button>
                 <div className="p-4 flex flex-col flex-1">
@@ -225,6 +243,61 @@ export default function Storefront() {
         )}
       </main>
 
+      {/* ===== RECENTLY SOLD ===== */}
+      {recentSold.length > 0 && (
+        <section className="max-w-7xl mx-auto px-4 pb-16">
+          <div className="border-t border-zinc-800 pt-8 mb-6">
+            <div className="flex items-center gap-3 mb-1">
+              <h2 className="text-lg font-bold text-white">Recently Sold</h2>
+              <span className="text-xs text-zinc-500 bg-zinc-800 px-2 py-0.5 rounded-full">{recentSold.length} sold this week</span>
+            </div>
+            <p className="text-xs text-zinc-600">These pieces found new homes — similar items may be available. Contact us for sourcing.</p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {recentSold.map((item) => {
+              const title = cleanTitle(item.title);
+              return (
+                <div key={item.id} className="relative bg-zinc-900/50 border border-zinc-800/50 rounded-xl overflow-hidden flex flex-col opacity-70 hover:opacity-90 transition-opacity">
+                  {/* SOLD overlay */}
+                  <div className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
+                    <div className="bg-red-600/90 text-white text-sm font-bold px-6 py-2 rotate-[-15deg] shadow-lg">SOLD</div>
+                  </div>
+                  {/* Image */}
+                  <div className="aspect-[4/3] bg-zinc-800 flex items-center justify-center relative">
+                    {item.images?.length ? (
+                      <img src={item.images[0]} alt={title} className="w-full h-full object-cover opacity-60" loading="lazy" />
+                    ) : (
+                      <div className="text-zinc-700 text-3xl font-light">{item.brand.slice(0, 2).toUpperCase()}</div>
+                    )}
+                    {item.category && <span className="absolute top-2 left-2 px-2 py-0.5 text-[10px] uppercase tracking-wider bg-zinc-950/70 text-zinc-500 rounded">{item.category}</span>}
+                  </div>
+                  {/* Info */}
+                  <div className="p-4 flex flex-col flex-1">
+                    <p className="text-[11px] uppercase tracking-wider text-zinc-500 mb-1">{item.brand}</p>
+                    <h3 className="text-sm text-zinc-500 leading-snug line-clamp-2 mb-3 min-h-[2.5rem]">{title || `${item.brand} ${item.category}`}</h3>
+                    <div className="mt-auto">
+                      {item.price_nzd > 0 ? (
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-xs text-zinc-600 line-through">${item.price_nzd.toLocaleString()}</span>
+                          <span className="text-sm font-medium text-zinc-500">Sold</span>
+                        </div>
+                      ) : (
+                        <span className="text-sm text-zinc-600 italic">Price on request</span>
+                      )}
+                      {item.sold_at && (
+                        <p className="text-[10px] text-zinc-700 mt-1">
+                          Sold {new Date(item.sold_at).toLocaleDateString("en-NZ", { day: "numeric", month: "short" })}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {/* ===== PRODUCT DETAIL MODAL ===== */}
       {selected && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" onClick={() => setSelected(null)}>
@@ -232,8 +305,12 @@ export default function Storefront() {
           <div className="relative bg-zinc-900 border border-zinc-700 rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <button onClick={() => setSelected(null)} className="absolute top-3 right-3 text-zinc-500 hover:text-white transition-colors z-10 w-8 h-8 flex items-center justify-center rounded-full bg-zinc-800">✕</button>
             {/* Hero */}
-            <div className="aspect-[16/9] bg-zinc-800 flex items-center justify-center">
-              <div className="text-zinc-600 text-6xl font-light">{selected.brand.slice(0, 3).toUpperCase()}</div>
+            <div className="aspect-[16/9] bg-zinc-800 flex items-center justify-center relative overflow-hidden">
+              {selected.images?.length ? (
+                <img src={selected.images[0]} alt={cleanTitle(selected.title)} className="w-full h-full object-cover" />
+              ) : (
+                <div className="text-zinc-600 text-6xl font-light">{selected.brand.slice(0, 3).toUpperCase()}</div>
+              )}
             </div>
             <div className="p-6">
               <p className="text-xs uppercase tracking-wider text-amber-400/80 mb-1">{selected.brand}</p>

@@ -105,7 +105,7 @@ def main():
             "category": cleaned["category"],
             "condition_flags": [],
             "url": url,
-            "images": [],
+            "images": e.get("images") or [],
             "updated_at": now,
             "status": "active",
             "price_history": [],
