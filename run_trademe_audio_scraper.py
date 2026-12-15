@@ -127,6 +127,20 @@ def run_playwright_scraper():
     all_listings = []
     seen_ids = set()
 
+    # ponytail: load existing cache so we preserve all active listings
+    if os.path.exists(CACHE_PATH):
+        try:
+            with open(CACHE_PATH) as f:
+                existing = json.load(f)
+            for e in existing:
+                lid = str(e.get("listing_id") or "")
+                if lid:
+                    all_listings.append(e)
+                    seen_ids.add(lid)
+            print(f"  [i] Loaded {len(all_listings)} existing cache entries.")
+        except Exception:
+            pass
+
     os.makedirs(VAULT_PATH, exist_ok=True)
 
     with sync_playwright() as p:
@@ -253,6 +267,29 @@ def run_playwright_scraper():
                     print(f"  [+] Saved Obsidian Note: TM_{lid}.md")
 
                 print(f"  [✓] {brand_saved} new notes added to Obsidian.")
+
+                # ponytail: backfill images for existing cache entries from this page's data
+                if next_data and items_raw:
+                    for item in items_raw:
+                        lid = str(item.get("listingId") or item.get("ListingId") or "")
+                        photos = item.get("photos") or item.get("Photos") or []
+                        if not lid or not photos:
+                            continue
+                        # extract image URLs
+                        img_urls = []
+                        for p in (photos if isinstance(photos, list) else [])[:3]:
+                            if isinstance(p, str):
+                                img_urls.append(p)
+                            elif isinstance(p, dict):
+                                img_urls.append(p.get("url") or p.get("src") or p.get("large") or p.get("fullSize") or "")
+                        img_urls = [u for u in img_urls if u and "tmcdn" in u]
+                        if not img_urls:
+                            continue
+                        # update matching cache entry
+                        for entry in all_listings:
+                            if str(entry.get("listing_id", "")) == lid and not entry.get("images"):
+                                entry["images"] = img_urls
+                                break
 
             except Exception as e:
                 print(f"  [!] Error scraping {brand}: {e}")
