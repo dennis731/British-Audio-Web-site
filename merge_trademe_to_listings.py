@@ -132,7 +132,7 @@ def main():
                 hist.append({"date": now, "price": e["price"]})
                 n["price_history"] = hist
                 updated += 1
-            n["images"] = e.get("images") or []
+            n["images"] = n.get("images") or e.get("images") or []  # prefer fresh images
             n["category"] = e.get("category") or n["category"]
             if e.get("sold_at"):
                 n["sold_at"] = e["sold_at"]

@@ -268,33 +268,101 @@ def run_playwright_scraper():
 
                 print(f"  [✓] {brand_saved} new notes added to Obsidian.")
 
-                # ponytail: backfill images for existing cache entries from this page's data
-                if next_data and items_raw:
-                    for item in items_raw:
-                        lid = str(item.get("listingId") or item.get("ListingId") or "")
-                        photos = item.get("photos") or item.get("Photos") or []
-                        if not lid or not photos:
-                            continue
-                        # extract image URLs
-                        img_urls = []
-                        for p in (photos if isinstance(photos, list) else [])[:3]:
-                            if isinstance(p, str):
-                                img_urls.append(p)
-                            elif isinstance(p, dict):
-                                img_urls.append(p.get("url") or p.get("src") or p.get("large") or p.get("fullSize") or "")
-                        img_urls = [u for u in img_urls if u and "tmcdn" in u]
-                        if not img_urls:
-                            continue
-                        # update matching cache entry
+                # ponytail: backfill images for ALL cache entries from page DOM
+                try:
+                    # TradeMe uses custom elements — grab all listing IDs + img URLs broadly
+                    img_data = page.evaluate("""() => {
+                        const results = [];
+                        const allLinks = document.querySelectorAll('a[href*="/listing/"], [href*="/listing/"]');
+                        allLinks.forEach(el => {
+                            const href = (el.getAttribute("href") || el.href || "");
+                            const match = href.match(/\/listing\/(\d+)/);
+                            if (!match) return;
+                            const lid = match[1];
+                            const container = el.closest('tg-search-card, [class*="card"], [class*="Card"], [class*="tile"]') || el;
+                            const imgs = container.querySelectorAll('img[src*="tmcdn"]');
+                            imgs.forEach(img => {
+                                const src = img.getAttribute("src") || img.src || "";
+                                if (src) results.push({lid: lid, src: src});
+                            });
+                        });
+                        if (results.length === 0) {
+                            document.querySelectorAll('img[src*="tmcdn"]').forEach(img => {
+                                const src = img.getAttribute("src") || img.src || "";
+                                if (!src) return;
+                                let el = img.parentElement;
+                                for (let i = 0; i < 6 && el; i++) {
+                                    const href = (el.getAttribute("href") || el.href || "");
+                                    const match = href.match(/\/listing\/(\d+)/);
+                                    if (match) { results.push({lid: match[1], src: src}); break; }
+                                    el = el.parentElement;
+                                }
+                            });
+                        }
+                        return results;
+                    }""");
+                    # build map: lid -> [full-size URLs]
+                    lid_imgs = {}
+                    for entry in img_data:
+                        lid = entry["lid"]
+                        full = entry["src"].replace("/64x64m/", "/full/").replace("/128x128m/", "/full/").replace("/256x256m/", "/full/").replace("/352x264p/", "/full/")
+                        if lid and full and "tmcdn" in full:
+                            lid_imgs.setdefault(lid, []).append(full)
+                    # update matching cache entries
+                    updated = 0
+                    for lid, urls in lid_imgs.items():
                         for entry in all_listings:
                             if str(entry.get("listing_id", "")) == lid and not entry.get("images"):
-                                entry["images"] = img_urls
+                                entry["images"] = list(dict.fromkeys(urls))[:3]
+                                updated += 1
                                 break
-
+                    if updated:
+                        print(f"  [i] Backfilled images for {updated} existing listings.")
+                except Exception:
+                    pass
             except Exception as e:
                 print(f"  [!] Error scraping {brand}: {e}")
 
         browser.close()
+
+        # ponytail: visit detail pages to grab images for listings that still lack them
+        print("\n📸 Backfilling images from detail pages...")
+        browser2 = launch_browser(p)
+        context2 = browser2.new_context(
+            user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+            viewport={"width": 1280, "height": 800}
+        )
+        page2 = context2.new_page()
+        filled = 0
+        for entry in all_listings:
+            if entry.get("images") and len(entry["images"]) > 0:
+                continue
+            lid = entry.get("listing_id", "")
+            if not lid:
+                continue
+            try:
+                url = f"https://www.trademe.co.nz/a/marketplace/electronics-photography/home-audio/listing/{lid}"
+                page2.goto(url, wait_until="domcontentloaded", timeout=10000)
+                page2.wait_for_timeout(800)
+                imgs = page2.evaluate("""() => {
+                    const urls = [];
+                    document.querySelectorAll('img[src*="tmcdn"]').forEach(img => {
+                        const src = img.getAttribute('src') || img.src || '';
+                        if (src) urls.push(src);
+                    });
+                    return urls.slice(0, 3);
+                }""")
+                if imgs:
+                    full_imgs = [u.replace("/64x64m/", "/full/").replace("/128x128m/", "/full/").replace("/256x256m/", "/full/").replace("/352x264p/", "/full/") for u in imgs]
+                    entry["images"] = full_imgs
+                    filled += 1
+                    if filled % 5 == 0:
+                        print(f"  [i] Filled images for {filled} listings so far...")
+            except Exception:
+                pass
+        if filled:
+            print(f"  [✓] Backfilled images for {filled} listings from detail pages.")
+        browser2.close()
 
     os.makedirs(os.path.dirname(CACHE_PATH), exist_ok=True)
     with open(CACHE_PATH, "w", encoding="utf-8") as f:
