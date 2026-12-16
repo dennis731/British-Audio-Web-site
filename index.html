@@ -1,19 +1,76 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-NZ">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>British Hi-Fi Vault</title>
-    <meta name="description" content="Curated marketplace and market analytics dashboard tracking pre-owned, vintage, and refurbished British audio equipment." />
-    <meta property="og:title" content="British Hi-Fi Vault" />
-    <meta property="og:description" content="Curated marketplace and market analytics dashboard tracking pre-owned, vintage, and refurbished British audio equipment." />
+    <title>British Hi-Fi Vault — Curated Pre-Owned British Audio | Consultations & Sales</title>
+    <meta name="description" content="Curated pre-owned British hi-fi equipment — Rega, Linn, Naim, KEF, Chord, B&W and more. 40 years of expertise. Book a consultation for turntable setup, cartridge matching, or system building." />
+    <meta name="keywords" content="British hi-fi, Rega turntables, Linn, Naim audio, KEF speakers, Bowers & Wilkins, Chord Electronics, turntable setup, cartridge matching, hifi consultation, pre-owned audio NZ, audiophile, analogue audio specialist" />
+    <meta property="og:title" content="British Hi-Fi Vault — Curated Pre-Owned British Audio" />
+    <meta property="og:description" content="Curated pre-owned British hi-fi equipment backed by 40 years of expertise. Book a consultation today." />
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_NZ" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://britishhifivault.co.nz/" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <!-- JSON-LD Structured Data for AI Search -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "name": "British Hi-Fi Vault",
+      "description": "Curated pre-owned British hi-fi equipment and consultation services backed by 40 years of expertise.",
+      "url": "https://britishhifivault.co.nz",
+      "founder": {
+        "@type": "Person",
+        "name": "Dennis Wickstead",
+        "description": "Analogue audio specialist with 40 years experience. Trained by Roy Gandy (Rega), John Farlowe (Exposure), Richard Lord (REL), Robert Watts (Chord). Founded NZ Audio Dealers Association.",
+        "knowsAbout": ["Turntable setup", "Cartridge matching", "British hi-fi", "Analogue audio", "System building", "Dante audio engineering"]
+      },
+      "makesOffer": [{
+        "@type": "Service",
+        "name": "Hi-Fi Consultation",
+        "description": "Expert consultation for turntable setup, cartridge selection, system matching, and British audio equipment advice. 40 years of hands-on industry experience."
+      }]
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What cartridge should I choose for my Rega turntable?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Cartridge selection depends on your Rega model, tonearm, phono stage, and budget. Popular matches include the Rega Exact, Ortofon 2M series, and moving-coil options from Audio-Technica and Hana. Book a consultation for personalised matching."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I build a British hi-fi system?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Start with your source (turntable, streamer, or CD), add an integrated amplifier from brands like Rega, Naim, or Cyrus, then pair with British speakers from KEF, B&W, or ProAc. System matching is critical — book a consultation for personalised guidance."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What's the difference between moving magnet and moving coil cartridges?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Moving magnet (MM) cartridges have higher output and work with standard phono stages. Moving coil (MC) cartridges have lower output, require a dedicated MC phono stage or step-up transformer, but offer superior detail, tracking, and soundstage. The choice depends on your turntable, tonearm mass, and phono stage compatibility."
+          }
+        }
+      ]
+    }
+    </script>
   </head>
-  <body class="bg-slate-950 text-slate-100 antialiased selection:bg-amber-500/30 selection:text-amber-200">
+  <body class="bg-zinc-950 text-zinc-100 antialiased selection:bg-amber-500/30 selection:text-amber-200">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
