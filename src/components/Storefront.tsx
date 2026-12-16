@@ -209,11 +209,9 @@ export default function Storefront() {
                     {item.price_nzd > 0 ? (
                       <>
                         <div className="flex items-baseline gap-2">
-                          <span className="text-xs text-zinc-500 line-through">${item.price_nzd.toLocaleString()}</span>
                           <span className="text-lg font-bold text-white">${item.markup_price.toLocaleString()}</span>
                           <span className="text-[10px] text-zinc-500">NZD</span>
                         </div>
-                        <p className="text-[10px] text-zinc-600 mt-0.5">incl. 15% service fee</p>
                         <button onClick={(e) => { e.stopPropagation(); addToCart(item); }} className="mt-3 w-full py-2 text-sm rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 hover:bg-amber-500/20 hover:border-amber-500/50 transition-colors font-medium">
                           Add to Cart
                         </button>
@@ -316,12 +314,11 @@ export default function Storefront() {
               <p className="text-xs uppercase tracking-wider text-amber-400/80 mb-1">{selected.brand}</p>
               <h2 className="text-xl font-bold text-white mb-1">{cleanTitle(selected.title) || `${selected.brand} ${selected.category}`}</h2>
               <p className="text-sm text-zinc-500 mb-4">{selected.category} {selected.condition_flags?.length ? `· ${selected.condition_flags.join(", ")}` : ""}</p>
-              {/* Price breakdown */}
+              {/* Price */}
               {selected.price_nzd > 0 ? (
-                <div className="bg-zinc-800/50 rounded-xl p-4 mb-4">
-                  <div className="flex justify-between text-sm mb-1"><span className="text-zinc-400">Market price</span><span className="text-zinc-300">${selected.price_nzd.toLocaleString()}</span></div>
-                  <div className="flex justify-between text-sm mb-1"><span className="text-zinc-400">Service fee (15%)</span><span className="text-zinc-300">${(selected.markup_price - selected.price_nzd).toLocaleString()}</span></div>
-                  <div className="border-t border-zinc-700 mt-2 pt-2 flex justify-between"><span className="text-sm font-medium text-white">Total</span><span className="text-lg font-bold text-white">${selected.markup_price.toLocaleString()} <span className="text-xs font-normal text-zinc-500">NZD</span></span></div>
+                <div className="bg-zinc-800/50 rounded-xl p-4 mb-4 flex items-baseline gap-2">
+                  <span className="text-2xl font-bold text-white">${selected.markup_price.toLocaleString()}</span>
+                  <span className="text-sm text-zinc-500">NZD</span>
                 </div>
               ) : (
                 <div className="bg-zinc-800/50 rounded-xl p-4 mb-4 text-center">
