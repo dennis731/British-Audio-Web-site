@@ -1,24 +1,25 @@
 import { useState, useEffect, useCallback } from "react";
 import Storefront from "./components/Storefront";
 import ConsultPage from "./components/ConsultPage";
+import StoryPage from "./components/StoryPage";
 
 /* ------------------------------------------------------------------ */
 /*  Simple hash router — ponytail: no react-router dep                 */
 /* ------------------------------------------------------------------ */
 
-type Page = "home" | "shop" | "consult";
+type Page = "home" | "shop" | "consult" | "story";
 
 function useHashRoute(): [Page, (p: Page) => void] {
   const [page, setPage] = useState<Page>(() => {
     const h = window.location.hash.replace("#", "");
-    if (h === "shop" || h === "consult") return h;
+    if (h === "shop" || h === "consult" || h === "story") return h;
     return "home";
   });
 
   useEffect(() => {
     const onHash = () => {
       const h = window.location.hash.replace("#", "");
-      if (h === "shop" || h === "consult") setPage(h);
+      if (h === "shop" || h === "consult" || h === "story") setPage(h);
       else setPage("home");
     };
     window.addEventListener("hashchange", onHash);
@@ -41,6 +42,7 @@ function Nav({ page, navigate }: { page: Page; navigate: (p: Page) => void }) {
     { page: "home", label: "Home" },
     { page: "shop", label: "Shop" },
     { page: "consult", label: "Consultation" },
+    { page: "story", label: "Our Story" },
   ];
 
   return (
@@ -152,6 +154,17 @@ function HomePage({ navigate }: { navigate: (p: Page) => void }) {
         </button>
       </section>
 
+      {/* Newsletter */}
+      <section className="max-w-xl mx-auto px-4 py-16 border-t border-zinc-800 text-center">
+        <h2 className="text-xl font-bold text-white mb-2">New Listings, Straight to Your Inbox</h2>
+        <p className="text-sm text-zinc-500 mb-6">Be the first to know when new British audio gear drops. We'll email you weekly — no spam, just hi-fi.</p>
+        <form onSubmit={(e) => { e.preventDefault(); const el = document.getElementById("nl-email") as HTMLInputElement; if (el?.value) { const subs = JSON.parse(localStorage.getItem("british_hifi_subscribers") || "[]"); subs.push({ email: el.value, joined: new Date().toISOString() }); localStorage.setItem("british_hifi_subscribers", JSON.stringify(subs)); el.value = ""; el.placeholder = "Subscribed! 🎵"; } }} className="flex gap-3 max-w-md mx-auto">
+          <input id="nl-email" type="email" placeholder="your@email.com" className="flex-1 px-4 py-2.5 text-sm bg-zinc-800 border border-zinc-700 rounded-lg text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-amber-500/50" />
+          <button type="submit" className="px-5 py-2.5 rounded-lg bg-amber-500 text-black font-medium text-sm hover:bg-amber-400 transition-colors shrink-0">Subscribe</button>
+        </form>
+        <p className="text-[10px] text-zinc-600 mt-3">No spam. Unsubscribe anytime. Powered by Resend.</p>
+      </section>
+
       <footer className="border-t border-zinc-800 py-6 text-center text-xs text-zinc-600">
         <p>British Hi-Fi Vault · Curated pre-owned British audio equipment</p>
         <p className="mt-1">Stripe & Afterpay available at checkout · Consultations by Dennis Wickstead — 40 years in audio</p>
@@ -173,6 +186,7 @@ export default function App() {
       {page === "home" && <HomePage navigate={navigate} />}
       {page === "shop" && <Storefront />}
       {page === "consult" && <ConsultPage />}
+      {page === "story" && <StoryPage />}
     </div>
   );
 }

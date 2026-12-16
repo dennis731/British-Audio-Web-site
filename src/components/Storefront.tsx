@@ -48,6 +48,7 @@ export default function Storefront() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [selected, setSelected] = useState<DisplayListing | null>(null);
+  const [galleryIdx, setGalleryIdx] = useState(0);
   const [checkoutStep, setCheckoutStep] = useState<CheckoutStep>("cart");
   const [orderPlaced, setOrderPlaced] = useState(false);
 
@@ -108,6 +109,11 @@ export default function Storefront() {
   }, []);
 
   /* ---- actions ---- */
+
+  const selectItem = useCallback((item: DisplayListing) => {
+    setGalleryIdx(0);
+    setSelected(item);
+  }, []);
 
   const addToCart = useCallback((item: DisplayListing) => {
     setCart((prev) => {
@@ -192,7 +198,7 @@ export default function Storefront() {
             return (
               <div key={item.id} className="group bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden hover:border-zinc-700 transition-all duration-200 flex flex-col">
                 {/* Image — real photo or brand placeholder */}
-                <button onClick={() => setSelected(item)} className="aspect-[4/3] bg-zinc-800 flex items-center justify-center relative overflow-hidden w-full cursor-pointer">
+                <button onClick={() => selectItem(item)} className="aspect-[4/3] bg-zinc-800 flex items-center justify-center relative overflow-hidden w-full cursor-pointer">
                   {item.images?.length ? (
                     <img src={item.images[0]} alt={title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
                   ) : (
@@ -202,7 +208,7 @@ export default function Storefront() {
                 </button>
                 <div className="p-4 flex flex-col flex-1">
                   <p className="text-[11px] uppercase tracking-wider text-amber-400/80 mb-1 font-medium">{item.brand}</p>
-                  <button onClick={() => setSelected(item)} className="text-left">
+                  <button onClick={() => selectItem(item)} className="text-left">
                     <h3 className="text-sm font-medium text-zinc-200 leading-snug line-clamp-2 mb-3 min-h-[2.5rem] hover:text-white transition-colors">{title || `${item.brand} ${item.category}`}</h3>
                   </button>
                   <div className="mt-auto">
@@ -302,10 +308,24 @@ export default function Storefront() {
           <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
           <div className="relative bg-zinc-900 border border-zinc-700 rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <button onClick={() => setSelected(null)} className="absolute top-3 right-3 text-zinc-500 hover:text-white transition-colors z-10 w-8 h-8 flex items-center justify-center rounded-full bg-zinc-800">✕</button>
-            {/* Hero */}
+            {/* Hero — image gallery */}
             <div className="aspect-[16/9] bg-zinc-800 flex items-center justify-center relative overflow-hidden">
               {selected.images?.length ? (
-                <img src={selected.images[0]} alt={cleanTitle(selected.title)} className="w-full h-full object-cover" />
+                <>
+                  <img src={selected.images[galleryIdx]} alt={cleanTitle(selected.title)} className="w-full h-full object-cover" />
+                  {selected.images.length > 1 && (
+                    <>
+                      <button onClick={(e) => { e.stopPropagation(); setGalleryIdx((galleryIdx - 1 + selected.images.length) % selected.images.length); }} className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/60 text-white hover:bg-black/80 flex items-center justify-center text-sm transition-colors z-10">‹</button>
+                      <button onClick={(e) => { e.stopPropagation(); setGalleryIdx((galleryIdx + 1) % selected.images.length); }} className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/60 text-white hover:bg-black/80 flex items-center justify-center text-sm transition-colors z-10">›</button>
+                      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">
+                        {selected.images.map((_, i) => (
+                          <button key={i} onClick={(e) => { e.stopPropagation(); setGalleryIdx(i); }} className={`w-2 h-2 rounded-full transition-colors ${i === galleryIdx ? "bg-white" : "bg-white/40 hover:bg-white/70"}`} />
+                        ))}
+                      </div>
+                      <span className="absolute top-2 right-2 px-2 py-0.5 text-[10px] bg-black/60 text-zinc-300 rounded z-10">{galleryIdx + 1} / {selected.images.length}</span>
+                    </>
+                  )}
+                </>
               ) : (
                 <div className="text-zinc-600 text-6xl font-light">{selected.brand.slice(0, 3).toUpperCase()}</div>
               )}
@@ -492,6 +512,32 @@ export default function Storefront() {
           </div>
         </div>
       )}
+
+      {/* ===== PRODUCT SCHEMA (JSON-LD for AI search) ===== */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        "itemListElement": displayListings.filter(l => l.price_nzd > 0).slice(0, 50).map((item, i) => ({
+          "@type": "ListItem",
+          "position": i + 1,
+          "item": {
+            "@type": "Product",
+            "name": cleanTitle(item.title) || `${item.brand} ${item.category}`,
+            "brand": { "@type": "Brand", "name": item.brand },
+            "category": item.category,
+            "offers": {
+              "@type": "Offer",
+              "price": item.markup_price.toFixed(2),
+              "priceCurrency": "NZD",
+              "availability": "https://schema.org/InStock",
+              "url": `https://britishhifivault.co.nz/#shop`
+            },
+            "description": cleanDescription((item as any).description || ""),
+            "image": item.images?.[0] || undefined,
+            "productID": item.id
+          }
+        }))
+      })}} />
 
       {/* ===== FOOTER ===== */}
       <footer className="border-t border-zinc-800 py-6 text-center text-xs text-zinc-600">
