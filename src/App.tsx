@@ -2,17 +2,18 @@ import { useState, useEffect, useCallback } from "react";
 import Storefront from "./components/Storefront";
 import ConsultPage from "./components/ConsultPage";
 import StoryPage from "./components/StoryPage";
+import BlogPage from "./components/BlogPage";
 
 /* ------------------------------------------------------------------ */
 /*  Simple hash router — ponytail: no react-router dep                 */
 /* ------------------------------------------------------------------ */
 
-type Page = "home" | "shop" | "consult" | "story";
+type Page = "home" | "shop" | "consult" | "story" | "blog";
 
 function useHashRoute(): [Page, (p: Page) => void] {
   const [page, setPage] = useState<Page>(() => {
     const h = window.location.hash.replace("#", "");
-    if (h === "shop" || h === "consult" || h === "story") return h;
+    if (h === "shop" || h === "consult" || h === "story" || h === "blog") return h;
     return "home";
   });
 
@@ -43,6 +44,7 @@ function Nav({ page, navigate }: { page: Page; navigate: (p: Page) => void }) {
     { page: "shop", label: "Shop" },
     { page: "consult", label: "Consultation" },
     { page: "story", label: "Our Story" },
+    { page: "blog", label: "Journal" },
   ];
 
   return (
@@ -187,6 +189,7 @@ export default function App() {
       {page === "shop" && <Storefront />}
       {page === "consult" && <ConsultPage />}
       {page === "story" && <StoryPage />}
+      {page === "blog" && <BlogPage />}
     </div>
   );
 }
